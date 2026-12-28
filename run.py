@@ -1,32 +1,51 @@
-"""
-This example run script shows how to run the bing.com scraper defined in ./bing.py
-It scrapes ads data and saves it to ./results/
+"""Run one scraper function with named arguments supplied as JSON."""
 
-To run this script set the env variable $SCRAPFLY_KEY with your scrapfly API key:
-$ export $SCRAPFLY_KEY="your key from https://scrapfly.io/dashboard"
-"""
+import argparse
 import asyncio
 import json
-from pathlib import Path
-import bing
+import os
+import sys
+from contextlib import redirect_stdout
+from datetime import date
+from decimal import Decimal
+from uuid import uuid4
 
-output = Path(__file__).parent / "results"
-output.mkdir(exist_ok=True)
+from preview import Example
 
 
-async def run():
-    bing.BASE_CONFIG["cache"] = True
+class Scraper:
+    @staticmethod
+    def encode(value):
+        if isinstance(value, date):
+            return value.isoformat()
+        if isinstance(value, Decimal):
+            return str(value)
+        raise TypeError(f"Unsupported output type: {type(value).__name__}")
 
-    print("running Bing scrape and saving results to ./results directory")
+    @staticmethod
+    async def run(name: str, inputs: dict):
+        import bing as scraper
 
-    serp_data = await bing.scrape_search(query="web scraping emails", max_pages=3)
-    with open(output.joinpath("serps.json"), "w", encoding="utf-8") as file:
-        json.dump(serp_data, file, indent=2, ensure_ascii=False)
-
-    keyword_data = await bing.scrape_keywords(query="web scraping emails")
-    with open(output.joinpath("keywords.json"), "w", encoding="utf-8") as file:
-        json.dump(keyword_data, file, indent=2, ensure_ascii=False)
+        scraper.BASE_CONFIG.update(tags=["bing-scraper"], correlation_id=f"example-{uuid4().hex}")
+        if name == "scrape_keywords":
+            return await scraper.scrape_keywords(**inputs)
+        if name == "scrape_search":
+            return await scraper.scrape_search(**inputs)
+        raise ValueError(f"Unknown function: {name}")
 
 
 if __name__ == "__main__":
-    asyncio.run(run())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("function", choices=Example.describe())
+    parser.add_argument("inputs", help="JSON object with the function's named arguments")
+    args = parser.parse_args()
+    try:
+        values = json.loads(args.inputs)
+        Example.validate(args.function, values)
+    except (TypeError, ValueError) as exc:
+        parser.error(str(exc))
+    if not os.getenv("SCRAPFLY_KEY"):
+        parser.error("Set SCRAPFLY_KEY in your environment")
+    with redirect_stdout(sys.stderr):
+        result = asyncio.run(Scraper.run(args.function, values))
+    print(json.dumps(result, default=Scraper.encode, indent=2, ensure_ascii=False))
