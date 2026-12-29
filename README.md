@@ -9,7 +9,7 @@
 
 Pass the same query to `scrape_search` and `scrape_keywords` to compare the pages Bing returns with the searches it suggests.
 
-[Guide](https://scrapfly.io/blog/posts/how-to-scrape-bing-search-using-python) · [Python SDK](https://github.com/scrapfly/python-scrapfly) · [Live tests](https://github.com/scrapfly/scrapfly-scrapers/blob/ci-status/status/bing-scraper.md)
+[Extracted fields](#extracted-fields) · [Guide](https://scrapfly.io/blog/posts/how-to-scrape-bing-search-using-python) · [Python SDK](https://github.com/scrapfly/python-scrapfly) · [Live tests](https://github.com/scrapfly/scrapfly-scrapers/blob/ci-status/status/bing-scraper.md)
 
 ## Choose a function
 
@@ -32,6 +32,41 @@ poetry run python run.py scrape_search '{"query": "QUERY", "max_pages": 1}'
 The command prints JSON to standard output. Add `> result.json` to save it. A single call can fetch multiple pages and use [API credits](https://scrapfly.io/pricing). Only request data you have permission to access.
 
 If the command reports a missing argument, check the required inputs above. To test the launcher without sending requests, run `python -m unittest -v test_preview`.
+
+## Extracted fields
+
+Each JSON Schema lists common fields. A page may omit some of them.
+
+### `scrape_search`
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "position": {"type": "integer"},
+      "title": {"type": "string"},
+      "url": {"type": "string"},
+      "origin": {"type": ["string", "null"]},
+      "domain": {"type": ["string", "null"]},
+      "description": {"type": "string"},
+      "date": {"type": ["string", "null"]}
+    }
+  }
+}
+```
+
+<details>
+<summary><code>scrape_keywords</code> · suggestions</summary>
+
+Search suggestions in the order Bing returns them.
+
+```json
+{"type": "array", "items": {"type": "string"}}
+```
+
+</details>
 
 ## Source
 
